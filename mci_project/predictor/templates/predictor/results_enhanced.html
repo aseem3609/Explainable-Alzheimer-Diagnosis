@@ -1,0 +1,1036 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MCI Classification Results</title>
+    <style>
+        * { box-sizing: border-box; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #f5f7fa;
+            margin: 0;
+            color: #2c3e50;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: auto;
+            padding: 20px;
+        }
+
+        header {
+            text-align: center;
+            padding: 25px;
+            margin-bottom: 25px;
+            background: white;
+            border-radius: 8px;
+            border-bottom: 3px solid #3498db;
+        }
+
+        header h1 {
+            margin: 0 0 8px 0;
+            font-size: 24px;
+            font-weight: 600;
+        }
+
+        .subtitle {
+            color: #7f8c8d;
+            font-size: 14px;
+        }
+
+        .meta-info {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            margin-top: 12px;
+            font-size: 13px;
+            color: #555;
+        }
+
+        .card {
+            background: white;
+            border-radius: 8px;
+            padding: 24px;
+            margin-bottom: 20px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+        }
+
+        .card-header {
+            font-size: 16px;
+            font-weight: 600;
+            margin: 0 0 16px 0;
+            padding-bottom: 12px;
+            border-bottom: 1px solid #ecf0f1;
+            color: #2c3e50;
+        }
+
+        /* Prediction Result */
+        .result-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+        }
+
+        @media (max-width: 768px) {
+            .result-grid { grid-template-columns: 1fr; }
+        }
+
+        .prediction-box {
+            text-align: center;
+            padding: 30px;
+            border-radius: 8px;
+        }
+
+        .prediction-box.pmci {
+            background: #fdf2f2;
+            border: 1px solid #e74c3c;
+        }
+
+        .prediction-box.smci {
+            background: #f0fdf4;
+            border: 1px solid #27ae60;
+        }
+
+        .prediction-label {
+            font-size: 42px;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+
+        .prediction-box.pmci .prediction-label { color: #c0392b; }
+        .prediction-box.smci .prediction-label { color: #27ae60; }
+
+        .prediction-desc {
+            font-size: 14px;
+            color: #555;
+        }
+
+        /* Metrics */
+        .metrics-box {
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 20px;
+        }
+
+        .metric-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 12px 0;
+            border-bottom: 1px solid #e9ecef;
+        }
+
+        .metric-item:last-child { border-bottom: none; }
+
+        .metric-label { color: #6c757d; }
+
+        .metric-value {
+            font-weight: 600;
+            font-size: 16px;
+        }
+
+        .metric-value.high { color: #27ae60; }
+        .metric-value.medium { color: #f39c12; }
+        .metric-value.low { color: #e74c3c; }
+
+        /* Confidence Bar */
+        .confidence-bar-wrap {
+            margin-top: 16px;
+        }
+
+        .confidence-bar-bg {
+            background: #e9ecef;
+            border-radius: 20px;
+            height: 24px;
+            overflow: hidden;
+        }
+
+        .confidence-bar-fill {
+            height: 100%;
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            padding-right: 12px;
+            font-weight: 600;
+            color: white;
+            font-size: 12px;
+            transition: width 0.5s;
+        }
+
+        .confidence-bar-fill.pmci { background: #e74c3c; }
+        .confidence-bar-fill.smci { background: #27ae60; }
+
+        /* Tabs */
+        .tabs {
+            display: flex;
+            gap: 4px;
+            margin-bottom: 16px;
+            flex-wrap: wrap;
+        }
+
+        .tab-btn {
+            padding: 10px 18px;
+            cursor: pointer;
+            border: 1px solid #dee2e6;
+            background: #f8f9fa;
+            border-radius: 6px 6px 0 0;
+            font-size: 13px;
+            color: #495057;
+            transition: all 0.2s;
+        }
+
+        .tab-btn:hover { background: #e9ecef; }
+
+        .tab-btn.active {
+            background: #3498db;
+            color: white;
+            border-color: #3498db;
+        }
+
+        .tab-panel { display: none; }
+        .tab-panel.active { display: block; }
+
+        /* Visualization */
+        .vis-container {
+            background: #f8f9fa;
+            border-radius: 6px;
+            padding: 16px;
+            text-align: center;
+        }
+
+        .vis-container img {
+            max-width: 100%;
+            border-radius: 4px;
+        }
+
+        .vis-title {
+            font-weight: 500;
+            margin-bottom: 12px;
+            color: #495057;
+        }
+
+        .vis-desc {
+            font-size: 13px;
+            color: #6c757d;
+            margin-bottom: 12px;
+        }
+
+        /* GradCAM Grid */
+        .gradcam-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 16px;
+        }
+
+        .gradcam-item {
+            background: #f8f9fa;
+            border-radius: 6px;
+            padding: 14px;
+        }
+
+        .gradcam-item h4 {
+            margin: 0 0 12px 0;
+            font-size: 13px;
+            font-weight: 500;
+            text-align: center;
+            color: #495057;
+        }
+
+        .image-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .image-box {
+            text-align: center;
+        }
+
+        .image-box img {
+            width: 100%;
+            border-radius: 4px;
+            border: 1px solid #dee2e6;
+        }
+
+        .image-box p {
+            margin: 6px 0 0 0;
+            font-size: 11px;
+            color: #6c757d;
+        }
+
+        /* Report */
+        .report-text {
+            background: #f8f9fa;
+            border-radius: 6px;
+            padding: 20px;
+            font-size: 13px;
+            white-space: pre-wrap;
+            line-height: 1.7;
+            max-height: 500px;
+            overflow-y: auto;
+        }
+
+        /* Buttons */
+        .btn-group {
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+            margin-top: 24px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 10px 24px;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            border: none;
+            text-decoration: none;
+            transition: all 0.2s;
+        }
+
+        .btn-primary {
+            background: #3498db;
+            color: white;
+        }
+
+        .btn-primary:hover { background: #2980b9; }
+
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+
+        .btn-secondary:hover { background: #5a6268; }
+
+        .btn-outline {
+            background: white;
+            border: 1px solid #3498db;
+            color: #3498db;
+        }
+
+        .btn-outline:hover {
+            background: #3498db;
+            color: white;
+        }
+
+        /* Disclaimer */
+        .disclaimer {
+            background: #fffbeb;
+            border: 1px solid #f59e0b;
+            border-radius: 6px;
+            padding: 16px;
+            margin-top: 24px;
+        }
+
+        .disclaimer-title {
+            font-weight: 600;
+            color: #92400e;
+            margin-bottom: 8px;
+        }
+
+        .disclaimer p {
+            font-size: 12px;
+            color: #92400e;
+            margin: 0;
+        }
+
+        /* Print */
+        @media print {
+            .btn-group, .tabs, .chat-toggle, .chat-sidebar { display: none !important; }
+            .tab-panel { display: block !important; }
+            .card { break-inside: avoid; }
+        }
+
+        /* Chat Sidebar Styles */
+        .chat-toggle {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+
+        .chat-toggle:hover {
+            transform: scale(1.1);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.5);
+        }
+
+        .chat-toggle svg {
+            width: 28px;
+            height: 28px;
+        }
+
+        .chat-sidebar {
+            position: fixed;
+            top: 0;
+            right: -420px;
+            width: 400px;
+            height: 100vh;
+            background: white;
+            box-shadow: -4px 0 20px rgba(0, 0, 0, 0.15);
+            z-index: 1001;
+            display: flex;
+            flex-direction: column;
+            transition: right 0.3s ease;
+        }
+
+        .chat-sidebar.open {
+            right: 0;
+        }
+
+        .chat-header {
+            padding: 16px 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .chat-header h3 {
+            margin: 0;
+            font-size: 16px;
+            font-weight: 600;
+        }
+
+        .chat-header-subtitle {
+            font-size: 11px;
+            opacity: 0.85;
+            margin-top: 2px;
+        }
+
+        .chat-close {
+            background: rgba(255, 255, 255, 0.2);
+            border: none;
+            color: white;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.2s;
+        }
+
+        .chat-close:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .chat-message {
+            max-width: 85%;
+            padding: 12px 16px;
+            border-radius: 16px;
+            font-size: 13px;
+            line-height: 1.5;
+            white-space: pre-wrap;
+        }
+
+        .chat-message.user {
+            align-self: flex-end;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-bottom-right-radius: 4px;
+        }
+
+        .chat-message.assistant {
+            align-self: flex-start;
+            background: #f1f3f4;
+            color: #2c3e50;
+            border-bottom-left-radius: 4px;
+        }
+
+        .chat-message.assistant strong {
+            color: #667eea;
+        }
+
+        .chat-typing {
+            align-self: flex-start;
+            padding: 12px 16px;
+            background: #f1f3f4;
+            border-radius: 16px;
+            display: flex;
+            gap: 4px;
+        }
+
+        .chat-typing span {
+            width: 8px;
+            height: 8px;
+            background: #667eea;
+            border-radius: 50%;
+            animation: typing 1.4s infinite ease-in-out;
+        }
+
+        .chat-typing span:nth-child(2) { animation-delay: 0.2s; }
+        .chat-typing span:nth-child(3) { animation-delay: 0.4s; }
+
+        @keyframes typing {
+            0%, 60%, 100% { transform: translateY(0); opacity: 0.4; }
+            30% { transform: translateY(-4px); opacity: 1; }
+        }
+
+        .chat-input-area {
+            padding: 16px;
+            border-top: 1px solid #e9ecef;
+            background: #fafafa;
+        }
+
+        .chat-suggestions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+
+        .chat-suggestion {
+            padding: 6px 12px;
+            background: white;
+            border: 1px solid #dee2e6;
+            border-radius: 20px;
+            font-size: 12px;
+            color: #495057;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .chat-suggestion:hover {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+
+        .chat-input-row {
+            display: flex;
+            gap: 8px;
+        }
+
+        .chat-input {
+            flex: 1;
+            padding: 12px 16px;
+            border: 1px solid #dee2e6;
+            border-radius: 24px;
+            font-size: 14px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .chat-input:focus {
+            border-color: #667eea;
+        }
+
+        .chat-send {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.2s;
+        }
+
+        .chat-send:hover {
+            transform: scale(1.05);
+        }
+
+        .chat-send:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .chat-disclaimer {
+            font-size: 10px;
+            color: #6c757d;
+            text-align: center;
+            margin-top: 8px;
+        }
+
+        .chat-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.3);
+            z-index: 1000;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.3s, visibility 0.3s;
+        }
+
+        .chat-overlay.open {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        @media (max-width: 480px) {
+            .chat-sidebar {
+                width: 100%;
+                right: -100%;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+
+    <header>
+        <h1>MCI Progression Prediction Results</h1>
+        <div class="subtitle">Clinical Decision Support System</div>
+        <div class="meta-info">
+            <span><strong>Model:</strong> {{ experiment_name }}</span>
+            <span><strong>Date:</strong> {% now "M j, Y" %}</span>
+        </div>
+    </header>
+
+    <!-- Prediction Result -->
+    <div class="card">
+        <h2 class="card-header">Prediction Summary</h2>
+        <div class="result-grid">
+            <div class="prediction-box {{ prediction|lower }}">
+                <div class="prediction-label">{{ prediction }}</div>
+                <div class="prediction-desc">
+                    {% if prediction == 'pMCI' %}
+                        <strong>Progressive MCI</strong><br>
+                        Higher risk of progression to Alzheimer's Disease
+                    {% else %}
+                        <strong>Stable MCI</strong><br>
+                        Lower risk of near-term progression
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="metrics-box">
+                <div class="metric-item">
+                    <span class="metric-label">pMCI Probability</span>
+                    <span class="metric-value">{{ probability_percent }}%</span>
+                </div>
+                <div class="metric-item">
+                    <span class="metric-label">Model Confidence</span>
+                    <span class="metric-value {% if confidence_percent >= 75 %}high{% elif confidence_percent >= 60 %}medium{% else %}low{% endif %}">{{ confidence_percent }}%</span>
+                </div>
+                {% if uncertainty_metrics.consensus_ratio %}
+                <div class="metric-item">
+                    <span class="metric-label">Ensemble Agreement</span>
+                    <span class="metric-value">{{ uncertainty_metrics.consensus_ratio|floatformat:0 }}%</span>
+                </div>
+                {% endif %}
+                {% if uncertainty_metrics.reliability_score %}
+                <div class="metric-item">
+                    <span class="metric-label">Reliability Score</span>
+                    <span class="metric-value">{{ uncertainty_metrics.reliability_score|floatformat:2 }}</span>
+                </div>
+                {% endif %}
+
+                <div class="confidence-bar-wrap">
+                    <div class="confidence-bar-bg">
+                        <div class="confidence-bar-fill {{ prediction|lower }}" style="width: {{ confidence_percent }}%;">
+                            {{ confidence_percent }}%
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Brain Visualizations -->
+    <div class="card">
+        <h2 class="card-header">Brain Visualization (Grad-CAM++)</h2>
+        <p style="color: #6c757d; font-size: 13px; margin-bottom: 16px;">
+            Heatmaps show brain regions influencing the prediction. Warmer colors indicate higher importance.
+        </p>
+
+        <div class="tabs">
+            <button class="tab-btn active" onclick="showTab('standard')">Standard View</button>
+            {% if enhanced_visuals.temporal_progression %}
+            <button class="tab-btn" onclick="showTab('temporal')">Temporal Progression</button>
+            {% endif %}
+            {% if enhanced_visuals.difference_map %}
+            <button class="tab-btn" onclick="showTab('difference')">Change Analysis</button>
+            {% endif %}
+            {% if enhanced_visuals.t0_multi_slice %}
+            <button class="tab-btn" onclick="showTab('baseline')">Baseline Slices</button>
+            {% endif %}
+            {% if enhanced_visuals.t12_multi_slice %}
+            <button class="tab-btn" onclick="showTab('followup')">Follow-up Slices</button>
+            {% endif %}
+            {% if enhanced_visuals.temporal_comparison %}
+            <button class="tab-btn" onclick="showTab('comparison')">Timepoint Comparison</button>
+            {% endif %}
+        </div>
+
+        <!-- Standard View -->
+        <div id="standard" class="tab-panel active">
+            {% if gradcam_images.top_slices %}
+            <div class="gradcam-grid">
+                {% for item in gradcam_images.top_slices %}
+                <div class="gradcam-item">
+                    <h4>{{ item.view }}{% if item.attention_score %} - Score: {{ item.attention_score|floatformat:3 }}{% endif %}</h4>
+                    <div class="image-row">
+                        <div class="image-box">
+                            <img src="data:image/png;base64,{{ item.original }}" alt="Original">
+                            <p>Original</p>
+                        </div>
+                        <div class="image-box">
+                            <img src="data:image/png;base64,{{ item.overlay }}" alt="Heatmap">
+                            <p>Grad-CAM++</p>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <p style="color: #6c757d;">No visualizations available.</p>
+            {% endif %}
+        </div>
+
+        <!-- Temporal Progression -->
+        {% if enhanced_visuals.temporal_progression %}
+        <div id="temporal" class="tab-panel">
+            <div class="vis-container">
+                <div class="vis-title">Temporal Progression Across Timepoints</div>
+                <div class="vis-desc">Shows model attention patterns at the same anatomical locations over time.</div>
+                <img src="data:image/png;base64,{{ enhanced_visuals.temporal_progression }}" alt="Temporal Progression">
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Difference Map -->
+        {% if enhanced_visuals.difference_map %}
+        <div id="difference" class="tab-panel">
+            <div class="vis-container">
+                <div class="vis-title">Change Analysis Between Timepoints</div>
+                <div class="vis-desc">Bottom row shows regions where model attention increased from baseline to follow-up.</div>
+                <img src="data:image/png;base64,{{ enhanced_visuals.difference_map }}" alt="Difference Map">
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Baseline Multi-slice -->
+        {% if enhanced_visuals.t0_multi_slice %}
+        <div id="baseline" class="tab-panel">
+            <div class="vis-container">
+                <div class="vis-title">Baseline (T0) - Multiple Slices</div>
+                <div class="vis-desc">Comprehensive view across sagittal, coronal, and axial planes.</div>
+                <img src="data:image/png;base64,{{ enhanced_visuals.t0_multi_slice }}" alt="Baseline Slices">
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Follow-up Multi-slice -->
+        {% if enhanced_visuals.t12_multi_slice %}
+        <div id="followup" class="tab-panel">
+            <div class="vis-container">
+                <div class="vis-title">Follow-up (T12) - Multiple Slices</div>
+                <div class="vis-desc">Comprehensive view across sagittal, coronal, and axial planes.</div>
+                <img src="data:image/png;base64,{{ enhanced_visuals.t12_multi_slice }}" alt="Follow-up Slices">
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Temporal Comparison (ResNet) -->
+        {% if enhanced_visuals.temporal_comparison %}
+        <div id="comparison" class="tab-panel">
+            <div class="vis-container">
+                <div class="vis-title">Top Attention Slices Comparison</div>
+                <div class="vis-desc">Highest attention slice from each timepoint (may be at different positions). Shows where the model focused most strongly.</div>
+                <img src="data:image/png;base64,{{ enhanced_visuals.temporal_comparison }}" alt="Top Attention Comparison">
+            </div>
+            {% if enhanced_visuals.temporal_same_position %}
+            <div class="vis-container" style="margin-top: 20px;">
+                <div class="vis-title">Same Anatomical Position Comparison</div>
+                <div class="vis-desc">Same slice position across all timepoints for direct anatomical comparison. Shows how attention changes at a fixed brain location over time.</div>
+                <img src="data:image/png;base64,{{ enhanced_visuals.temporal_same_position }}" alt="Same Position Comparison">
+            </div>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Clinical Report -->
+    {% if clinical_report %}
+    <div class="card">
+        <h2 class="card-header">Clinical Analysis Report</h2>
+        <div class="report-text">{{ clinical_report.report_text }}</div>
+    </div>
+    {% endif %}
+
+    <!-- Actions -->
+    <div class="btn-group">
+        <a href="/" class="btn btn-primary">New Prediction</a>
+        <button onclick="toggleChat()" class="btn btn-outline" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border: none;">Ask AI Assistant</button>
+        <button onclick="window.print()" class="btn btn-secondary">Print Report</button>
+        {% if clinical_report %}
+        <button onclick="downloadReport()" class="btn btn-outline">Download Report</button>
+        {% endif %}
+    </div>
+
+    <!-- Disclaimer -->
+   <div class="card disclaimer-card" id="disclaimer-card">
+        <h3>Important Notice</h3>
+       <div class="disclaimer">
+    <p>
+        This system is developed as a Bachelor of Engineering in Computer Engineering major project under the Institute of Engineering, Tribhuvan University, for project demonstration purposes.
+    </p>
+
+    <p>
+        It is not a certified medical device and has not undergone clinical validation or regulatory approval. The model is trained on limited data and may not generalize reliably.
+    </p>
+
+    <p>
+        It must not be used for diagnosis or medical decision-making. Always consult qualified healthcare professionals for medical advice.
+    </p>
+</div>
+
+</div>
+
+<!-- Chat Toggle Button (FAB) -->
+<button class="chat-toggle" onclick="toggleChat()" title="Ask AI Assistant">
+    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+    </svg>
+</button>
+
+<!-- Chat Overlay -->
+<div class="chat-overlay" id="chatOverlay" onclick="toggleChat()"></div>
+
+<!-- Chat Sidebar -->
+<div class="chat-sidebar" id="chatSidebar">
+    <div class="chat-header">
+        <div>
+            <h3>AI Assistant</h3>
+            <div class="chat-header-subtitle">Ask about your results</div>
+        </div>
+        <button class="chat-close" onclick="toggleChat()">
+            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+        </button>
+    </div>
+
+    <div class="chat-messages" id="chatMessages">
+        <div class="chat-message assistant">
+Hello! I'm your AI assistant specializing in Alzheimer's disease and brain health.
+
+I can help you with:
+- Understanding your prediction results
+- Diet and lifestyle recommendations
+- Exercise tips for brain health
+- Treatment options and clinical trials
+- Emotional support and coping strategies
+- Caregiving resources
+- How this AI technology works
+
+Feel free to ask me anything!</div>
+    </div>
+
+    <div class="chat-input-area">
+        <div class="chat-suggestions" id="chatSuggestions">
+            <button class="chat-suggestion" onclick="askSuggestion('What does my prediction mean?')">What does this mean?</button>
+            <button class="chat-suggestion" onclick="askSuggestion('What diet is best for brain health?')">Diet tips</button>
+            <button class="chat-suggestion" onclick="askSuggestion('What exercises help prevent Alzheimer?')">Exercise advice</button>
+            <button class="chat-suggestion" onclick="askSuggestion('What treatments are available?')">Treatments</button>
+        </div>
+        <div class="chat-input-row">
+            <input type="text" class="chat-input" id="chatInput" placeholder="Type your question..." onkeypress="handleKeyPress(event)">
+            <button class="chat-send" onclick="sendMessage()" id="chatSendBtn">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
+                </svg>
+            </button>
+        </div>
+        <div class="chat-disclaimer">
+            AI responses are for educational purposes only. Consult healthcare professionals for medical advice.
+        </div>
+    </div>
+</div>
+
+<script>
+// Chat state
+let chatHistory = [];
+let isLoading = false;
+
+function toggleChat() {
+    const sidebar = document.getElementById('chatSidebar');
+    const overlay = document.getElementById('chatOverlay');
+    sidebar.classList.toggle('open');
+    overlay.classList.toggle('open');
+
+    if (sidebar.classList.contains('open')) {
+        document.getElementById('chatInput').focus();
+    }
+}
+
+function handleKeyPress(event) {
+    if (event.key === 'Enter' && !event.shiftKey) {
+        event.preventDefault();
+        sendMessage();
+    }
+}
+
+function askSuggestion(question) {
+    document.getElementById('chatInput').value = question;
+    sendMessage();
+}
+
+function addMessage(content, role) {
+    const messagesDiv = document.getElementById('chatMessages');
+    const msgDiv = document.createElement('div');
+    msgDiv.className = `chat-message ${role}`;
+    msgDiv.textContent = content;
+    messagesDiv.appendChild(msgDiv);
+    messagesDiv.scrollTop = messagesDiv.scrollHeight;
+}
+
+function showTyping() {
+    const messagesDiv = document.getElementById('chatMessages');
+    const typingDiv = document.createElement('div');
+    typingDiv.className = 'chat-typing';
+    typingDiv.id = 'typingIndicator';
+    typingDiv.innerHTML = '<span></span><span></span><span></span>';
+    messagesDiv.appendChild(typingDiv);
+    messagesDiv.scrollTop = messagesDiv.scrollHeight;
+}
+
+function hideTyping() {
+    const typing = document.getElementById('typingIndicator');
+    if (typing) typing.remove();
+}
+
+async function sendMessage() {
+    if (isLoading) return;
+
+    const input = document.getElementById('chatInput');
+    const message = input.value.trim();
+
+    if (!message) return;
+
+    // Add user message
+    addMessage(message, 'user');
+    chatHistory.push({ role: 'user', content: message });
+
+    input.value = '';
+    isLoading = true;
+    document.getElementById('chatSendBtn').disabled = true;
+
+    // Hide suggestions after first message
+    document.getElementById('chatSuggestions').style.display = 'none';
+
+    showTyping();
+
+    try {
+        const response = await fetch('/api/chat/', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                message: message,
+                chat_history: chatHistory.slice(-6)
+            })
+        });
+
+        const data = await response.json();
+
+        hideTyping();
+
+        if (data.error) {
+            addMessage('Sorry, I encountered an error: ' + data.error, 'assistant');
+        } else {
+            addMessage(data.response, 'assistant');
+            chatHistory.push({ role: 'assistant', content: data.response });
+        }
+    } catch (error) {
+        hideTyping();
+        addMessage('Sorry, I could not connect to the server. Please try again.', 'assistant');
+    }
+
+    isLoading = false;
+    document.getElementById('chatSendBtn').disabled = false;
+}
+
+function showTab(tabId) {
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById(tabId).classList.add('active');
+    event.target.classList.add('active');
+}
+
+function downloadReport() {
+    {% if clinical_report %}
+    const reportText = `{{ clinical_report.report_text|escapejs }}`;
+
+    // Build full report with header
+    const fullReport = `================================================================================
+MCI PROGRESSION PREDICTION - FULL CLINICAL REPORT
+================================================================================
+Prediction: {{ prediction }}
+Confidence: {{ confidence_percent }}%
+{% if probability_percent %}pMCI Probability: {{ probability_percent }}%{% endif %}
+Model: {{ experiment_name }}
+Date: {% now "Y-m-d H:i" %}
+
+--------------------------------------------------------------------------------
+CLINICAL ANALYSIS
+--------------------------------------------------------------------------------
+${reportText}
+
+--------------------------------------------------------------------------------
+AI-GENERATED DISCLAIMER
+--------------------------------------------------------------------------------
+This report was generated by an AI-based clinical decision support system
+developed for research purposes. It is NOT intended to replace clinical
+judgment, provide medical diagnosis, or guide treatment decisions independently.
+
+All findings must be reviewed and validated by qualified healthcare
+professionals. This tool is not FDA-approved or CE-marked for clinical use.
+
+The AI analysis uses deep learning models trained on the Alzheimer's Disease
+Neuroimaging Initiative (ADNI) dataset. Individual results may vary based on
+imaging quality, patient demographics, and other factors.
+
+================================================================================
+Generated by MCI Progression Prediction System
+For research and educational purposes only
+================================================================================`;
+
+    const blob = new Blob([fullReport], {type: 'text/plain'});
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'MCI_Full_Report_{{ prediction }}_{% now "Y-m-d" %}.txt';
+    a.click();
+    {% endif %}
+}
+</script>
+
+</body>
+</html>
